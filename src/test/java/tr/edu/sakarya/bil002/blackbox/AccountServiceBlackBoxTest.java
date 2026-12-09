@@ -9,7 +9,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-
+import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
+import tr.edu.sakarya.bil002.exception.LimitExceededException;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 
@@ -76,37 +77,71 @@ class AccountServiceBlackBoxTest {
     }
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
-
+    @Tag("hata")
     @Test
     void deposit_sifirTL_sinirDegeri() {
-        // TODO
+        // BVA (alt sınır, geçersiz taraf) | R-2.2: amount <= 0 reddedilir + G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.deposit(hesap.getAccountNumber(), 0.00));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(100.0, guncel.getBalance(), 0.001);
     }
 
     @Test
     void deposit_birKurus_minimumGecerli() {
-        // TODO
+        // BVA (alt sınır, geçerli taraf) | R-2.2 + G-1: en küçük geçerli tutar 0,01 TL
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+        Account sonuc = accountService.deposit(hesap.getAccountNumber(), 0.01);
+
+        assertEquals(100.01, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void deposit_standartMaksimum_10000TL() {
-        // TODO
+        // BVA (üst sınır, geçerli taraf) | R-2.4 + Bölüm 3: STANDARD'a tam 10.000,00 TL yatırılabilir
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 0.0);
+        Account sonuc = accountService.deposit(hesap.getAccountNumber(), 10000.00);
+
+        assertEquals(10000, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void deposit_standartMaksimumuAsan_10001TL() {
-        // TODO
+        // BVA (üst sınır, geçersiz taraf) | R-2.4: STANDARD'a 10.000,01 TL yatırma reddedilir + G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 0.0);
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.deposit(hesap.getAccountNumber(), 10000.01));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(0.0, guncel.getBalance(), 0.001);
     }
 
+    @Tag("hata")
     @Test
     void withdraw_tamBakiye_cekilebilmeli() {
-        // TODO
+        // BVA (bakiye sınırı, geçerli taraf) | R-3.4: bakiyenin tamamı çekilebilir. Rapor: H-02
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 300.0);
+
+        Account sonuc = accountService.withdraw(hesap.getAccountNumber(), 300.0);
+
+        assertEquals(0.0, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void withdraw_bakiyedenFazla_reddedilmeli() {
-        // TODO
-    }
+        // BVA (bakiye sınırı, geçersiz taraf) | R-3.4: bakiyeden fazla çekim reddedilir + G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
 
+        assertThrows(InsufficientBalanceException.class,
+                () -> accountService.withdraw(hesap.getAccountNumber(), 100.01));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(100.0, guncel.getBalance(), 0.001);
+    }
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
 
     @Test
