@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.LimitExceededException;
+import tr.edu.sakarya.bil002.model.AccountStatus;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 
@@ -146,48 +147,109 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void hesap_aktiftenDonduruldu() {
-        // TODO
+        // Durum geçişi (ACTIVE → FROZEN) | §4.2, R-5.1, R-5.2: durum FROZEN olur, bakiye değişmez
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+
+        Account sonuc = accountService.freezeAccount(hesap.getAccountNumber());
+
+        assertEquals(AccountStatus.FROZEN, sonuc.getStatus());
+        assertEquals(100.0, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void hesap_donduruldutanAktife() {
-        // TODO
+        // Durum geçişi (FROZEN → ACTIVE) | §4.2, R-6.1, R-6.2: durum ACTIVE olur, bakiye değişmez
+
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+        accountService.freezeAccount(hesap.getAccountNumber());
+
+        Account sonuc = accountService.unfreezeAccount(hesap.getAccountNumber());
+
+        assertEquals(AccountStatus.ACTIVE, sonuc.getStatus());
+        assertEquals(100.0, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void hesap_aktiftenKapali() {
-        // TODO
+        // Durum geçişi (ACTIVE → CLOSED) | §4.2, R-7.1, R-7.2, R-7.3: bakiye 0 iken kapanır
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 0.0);
+
+        Account sonuc = accountService.closeAccount(hesap.getAccountNumber());
+
+        assertEquals(AccountStatus.CLOSED, sonuc.getStatus());
     }
 
     @Test
     void hesap_kapaliHesapYenidenAcilamaz() {
-        // TODO
+        // Durum geçişi (CLOSED → ACTIVE reddedilir) | §4.2, R-7.4, R-6.1: kapalı hesap tekrar açılamaz
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 0.0);
+        accountService.closeAccount(hesap.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class,
+                ()-> accountService.unfreezeAccount(hesap.getAccountNumber()));
     }
 
     @Test
     void hesap_dondurulmusHesapKapatma_bakiyeSifirsa() {
-        // TODO
+        // Durum geçişi (FROZEN → CLOSED) | §4.2, R-7.1, R-7.2: bakiye 0 iken dondurulmuş hesap kapanır
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 0.0);
+        accountService.freezeAccount(hesap.getAccountNumber());
+
+        Account sonuc = accountService.closeAccount(hesap.getAccountNumber());
+
+        assertEquals(AccountStatus.CLOSED, sonuc.getStatus());
     }
 
     // ===================== KARAR TABLOSU — Transfer kuralları =====================
 
     @Test
     void transfer_ikisiDeAktif_basarili() {
-        // TODO
+        // Karar tablosu (K1: ikisi de ACTIVE) | R-4.6, R-4.7: kaynaktan düşer, hedefe eklenir
+        Account kaynak = accountService.createAccount("Ali", "STANDARD", 500.0);
+        Account hedef = accountService.createAccount("Ayse", "STANDARD", 100.0);
+
+        accountService.transfer(kaynak.getAccountNumber(), hedef.getAccountNumber(), 200.0);
+
+        assertEquals(300.0, accountService.getAccount(kaynak.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(300.0, accountService.getAccount(hedef.getAccountNumber()).getBalance(), 0.001);
     }
 
     @Test
     void transfer_kaynakDondurulmus_reddedilmeli() {
-        // TODO
-    }
+        // Karar tablosu (kaynak FROZEN) | R-4.3 + G-4: transfer reddedilir, bakiyeler değişmez
+        Account kaynak = accountService.createAccount("Ali", "STANDARD", 500.0);
+        Account hedef = accountService.createAccount("Ayse", "STANDARD", 100.0);
+        accountService.freezeAccount(kaynak.getAccountNumber());
 
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.transfer(kaynak.getAccountNumber(), hedef.getAccountNumber(), 200.0));
+
+        assertEquals(500.0, accountService.getAccount(kaynak.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(100.0, accountService.getAccount(hedef.getAccountNumber()).getBalance(), 0.001);
+    }
+    @Tag("hata")
     @Test
     void transfer_hedefDondurulmus_reddedilmeli() {
-        // TODO
-    }
+        // Karar tablosu (hedef FROZEN) | R-4.3 + G-4: transfer reddedilir, bakiyeler değişmez
+        Account kaynak = accountService.createAccount("Ali", "STANDARD", 500.0);
+        Account hedef = accountService.createAccount("Ayse", "STANDARD", 100.0);
+        accountService.freezeAccount(hedef.getAccountNumber());
 
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.transfer(kaynak.getAccountNumber(), hedef.getAccountNumber(), 200.0));
+
+        assertEquals(500.0, accountService.getAccount(kaynak.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(100.0, accountService.getAccount(hedef.getAccountNumber()).getBalance(), 0.001);
+    }
+    @Tag("hata")
     @Test
     void transfer_ayniHesap_reddedilmeli() {
-        // TODO
+        // Karar tablosu (aynı hesap) | R-4.4: fromAccount == toAccount reddedilir + G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 500.0);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.transfer(hesap.getAccountNumber(), hesap.getAccountNumber(), 200.0));
+
+        assertEquals(500.0, accountService.getAccount(hesap.getAccountNumber()).getBalance(), 0.001);
     }
 }
