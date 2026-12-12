@@ -200,6 +200,89 @@ class AccountServiceBlackBoxTest {
         assertEquals(AccountStatus.CLOSED, sonuc.getStatus());
     }
 
+    @Test
+    void hesap_aktifHesapCozulemez() {
+        // Durum geçişi (ACTIVE → unfreezeAccount reddedilir) | §4.2, R-6.1, G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.unfreezeAccount(hesap.getAccountNumber()));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(AccountStatus.ACTIVE, guncel.getStatus());
+        assertEquals(100.0, guncel.getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void hesap_aktifHesapBakiyeliKapatilamaz() {
+        // Durum geçişi (ACTIVE, bakiye != 0 → closeAccount reddedilir) | §4.2, R-7.2, G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.closeAccount(hesap.getAccountNumber()));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(AccountStatus.ACTIVE, guncel.getStatus());
+        assertEquals(100.0, guncel.getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void hesap_dondurulmusHesapTekrarDondurulemez() {
+        // Durum geçişi (FROZEN → freezeAccount reddedilir) | §4.2, R-5.1, G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+        accountService.freezeAccount(hesap.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.freezeAccount(hesap.getAccountNumber()));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(AccountStatus.FROZEN, guncel.getStatus());
+        assertEquals(100.0, guncel.getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void hesap_dondurulmusHesapBakiyeliKapatilamaz() {
+        // Durum geçişi (FROZEN, bakiye != 0 → closeAccount reddedilir) | §4.2, R-7.2, G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+        accountService.freezeAccount(hesap.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.closeAccount(hesap.getAccountNumber()));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(AccountStatus.FROZEN, guncel.getStatus());
+        assertEquals(100.0, guncel.getBalance(), 0.001);
+    }
+
+    @Test
+    void hesap_kapaliHesapDondurulamaz() {
+        // Durum geçişi (CLOSED → freezeAccount reddedilir) | §4.2, R-5.1, R-7.4, G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 0.0);
+        accountService.closeAccount(hesap.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.freezeAccount(hesap.getAccountNumber()));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(AccountStatus.CLOSED, guncel.getStatus());
+    }
+
+    @Test
+    void hesap_kapaliHesapTekrarKapatilamaz() {
+        // Durum geçişi (CLOSED → closeAccount reddedilir) | §4.2, R-7.1, R-7.4, G-4
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 0.0);
+        accountService.closeAccount(hesap.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.closeAccount(hesap.getAccountNumber()));
+
+        Account guncel = accountService.getAccount(hesap.getAccountNumber());
+        assertEquals(AccountStatus.CLOSED, guncel.getStatus());
+    }
+
     // ===================== KARAR TABLOSU — Transfer kuralları =====================
 
     @Test
