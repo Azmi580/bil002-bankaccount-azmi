@@ -77,6 +77,57 @@ class AccountServiceBlackBoxTest {
                 () -> accountService.deposit(hesap.getAccountNumber(), 100.0));
     }
 
+    @Test
+    void createAccount_bosIsim_reddedilmeli() {
+        // EP (geçersiz ownerName) | R-1.1: boş veya yalnızca boşluk reddedilir
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.createAccount("   ", "STANDARD", 100.0));
+    }
+
+    @Test
+    void createAccount_gecersizHesapTuru_reddedilmeli() {
+        // EP (geçersiz accountType: küçük harf) | R-1.2: yalnızca "STANDARD" veya "PREMIUM"
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.createAccount("Ali", "standard", 100.0));
+    }
+
+    @Tag("hata")
+    @Test
+    void createAccount_negatifBaslangicBakiyesi_reddedilmeli() {
+        // EP (geçersiz initialBalance) | R-1.4: negatif başlangıç bakiyesi reddedilir
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.createAccount("Ali", "STANDARD", -10.0));
+    }
+
+    @Test
+    void createAccount_nullBaslangicBakiyesi_sifirOlmali() {
+        // EP (geçerli initialBalance: null) | R-1.3, R-1.6: null ise bakiye 0.0, durum ACTIVE
+        Account hesap = accountService.createAccount("Ali", "STANDARD", null);
+
+        assertEquals(0.0, hesap.getBalance(), 0.001);
+        assertEquals(AccountStatus.ACTIVE, hesap.getStatus());
+    }
+
+    @Test
+    void withdraw_sifirMiktar_reddedilmeli() {
+        // EP (geçersiz tutar) | R-3.2: amount <= 0 reddedilir
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.withdraw(hesap.getAccountNumber(), 0.0));
+    }
+
+    @Tag("hata")
+    @Test
+    void withdraw_dondurulmusHesap_reddedilmeli() {
+        // EP (geçersiz durum) | R-3.3: FROZEN hesaptan çekim reddedilir
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 100.0);
+        accountService.freezeAccount(hesap.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.withdraw(hesap.getAccountNumber(), 50.0));
+    }
+
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
     @Tag("hata")
     @Test
@@ -143,6 +194,69 @@ class AccountServiceBlackBoxTest {
         Account guncel = accountService.getAccount(hesap.getAccountNumber());
         assertEquals(100.0, guncel.getBalance(), 0.001);
     }
+
+    @Test
+    void deposit_premiumMaksimum_50000TL() {
+        // BVA (PREMIUM üst sınır, geçerli) | R-2.4, Bölüm 3: tam 50.000,00 TL yatırılabilir
+        Account hesap = accountService.createAccount("Ali", "PREMIUM", 0.0);
+        Account sonuc = accountService.deposit(hesap.getAccountNumber(), 50000.00);
+
+        assertEquals(50000.00, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void deposit_premiumMaksimumuAsan_50000_01TL() {
+        // BVA (PREMIUM üst sınır, geçersiz) | R-2.4, Bölüm 3: 50.000,01 TL reddedilir + G-4
+        Account hesap = accountService.createAccount("Ali", "PREMIUM", 0.0);
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.deposit(hesap.getAccountNumber(), 50000.01));
+
+        assertEquals(0.0, accountService.getAccount(hesap.getAccountNumber()).getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_standartGunlukLimit_5000TL_gecerli() {
+        // BVA (STANDARD günlük çekim limiti, geçerli) | R-3.5, Bölüm 3: tam 5.000,00 TL çekilebilir
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 10000.0);
+        Account sonuc = accountService.withdraw(hesap.getAccountNumber(), 5000.00);
+
+        assertEquals(5000.00, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_standartGunlukLimitAsimi_reddedilmeli() {
+        // BVA (STANDARD günlük çekim limiti aşımı) | R-3.5, Bölüm 3: toplam > 5.000 TL reddedilir
+        Account hesap = accountService.createAccount("Ali", "STANDARD", 10000.0);
+        accountService.withdraw(hesap.getAccountNumber(), 3000.00);
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.withdraw(hesap.getAccountNumber(), 2000.01));
+
+        assertEquals(7000.00, accountService.getAccount(hesap.getAccountNumber()).getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void withdraw_premiumGunlukLimit_20000TL_gecerli() {
+        // BVA (PREMIUM günlük çekim limiti, geçerli) | R-3.5, Bölüm 3: tam 20.000,00 TL çekilebilir
+        Account hesap = accountService.createAccount("Ali", "PREMIUM", 25000.0);
+        Account sonuc = accountService.withdraw(hesap.getAccountNumber(), 20000.00);
+
+        assertEquals(5000.00, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_premiumGunlukLimitAsimi_reddedilmeli() {
+        // BVA (PREMIUM günlük çekim limiti aşımı) | R-3.5, Bölüm 3: toplam > 20.000 TL reddedilir
+        Account hesap = accountService.createAccount("Ali", "PREMIUM", 25000.0);
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.withdraw(hesap.getAccountNumber(), 20000.01));
+
+        assertEquals(25000.00, accountService.getAccount(hesap.getAccountNumber()).getBalance(), 0.001);
+    }
+
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
 
     @Test
@@ -334,5 +448,44 @@ class AccountServiceBlackBoxTest {
                 () -> accountService.transfer(hesap.getAccountNumber(), hesap.getAccountNumber(), 200.0));
 
         assertEquals(500.0, accountService.getAccount(hesap.getAccountNumber()).getBalance(), 0.001);
+    }
+
+    @Test
+    void transfer_yetersizBakiye_reddedilmeli() {
+        // Karar tablosu (bakiye yetersiz) | R-4.5, G-4, G-5: reddedilir, iki bakiye de değişmez
+        Account kaynak = accountService.createAccount("Ali", "STANDARD", 100.0);
+        Account hedef = accountService.createAccount("Ayse", "STANDARD", 50.0);
+
+        assertThrows(InsufficientBalanceException.class,
+                () -> accountService.transfer(kaynak.getAccountNumber(), hedef.getAccountNumber(), 150.0));
+
+        assertEquals(100.0, accountService.getAccount(kaynak.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(50.0, accountService.getAccount(hedef.getAccountNumber()).getBalance(), 0.001);
+    }
+
+    @Test
+    void transfer_tamBakiye_basariliOlmali() {
+        // Karar tablosu (tam bakiye yeterliliği) | R-4.5, R-4.6: bakiyenin tamamı transfer edilebilir
+        Account kaynak = accountService.createAccount("Ali", "STANDARD", 200.0);
+        Account hedef = accountService.createAccount("Ayse", "STANDARD", 50.0);
+
+        accountService.transfer(kaynak.getAccountNumber(), hedef.getAccountNumber(), 200.0);
+
+        assertEquals(0.0, accountService.getAccount(kaynak.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(250.0, accountService.getAccount(hedef.getAccountNumber()).getBalance(), 0.001);
+    }
+    @Tag("hata")
+    @Test
+    void transfer_hedefKapali_reddedilmeli() {
+        // Karar tablosu (hedef CLOSED) | R-4.3, G-4: kapalı hesaba transfer reddedilir
+        Account kaynak = accountService.createAccount("Ali", "STANDARD", 500.0);
+        Account hedef = accountService.createAccount("Ayse", "STANDARD", 0.0);
+        accountService.closeAccount(hedef.getAccountNumber());
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.transfer(kaynak.getAccountNumber(), hedef.getAccountNumber(), 100.0));
+
+        assertEquals(500.0, accountService.getAccount(kaynak.getAccountNumber()).getBalance(), 0.001);
+        assertEquals(0.0, accountService.getAccount(hedef.getAccountNumber()).getBalance(), 0.001);
     }
 }
