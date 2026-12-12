@@ -15,10 +15,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import tr.edu.sakarya.bil002.dto.AccountCreateRequest;
+import tr.edu.sakarya.bil002.dto.AccountSummaryResponse;
 import tr.edu.sakarya.bil002.dto.DepositRequest;
 import tr.edu.sakarya.bil002.dto.WithdrawRequest;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.Transaction;
+import tr.edu.sakarya.bil002.model.TransactionStatus;
+import tr.edu.sakarya.bil002.model.TransactionType;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 @RestController
@@ -86,4 +89,25 @@ public class AccountController {
     public ResponseEntity<List<Transaction>> getTransactions(@PathVariable String accountNumber) {
         return ResponseEntity.ok(accountService.getTransactionHistory(accountNumber));
     }
+
+    @GetMapping("/{accountNumber}/summary")
+    public ResponseEntity<AccountSummaryResponse> getSummary(@PathVariable String accountNumber) {
+        List<Transaction> transactions = accountService.getTransactionHistory(accountNumber);
+        double totalDeposited = 0.0;
+        double totalWithdrawn = 0.0;
+        for (Transaction tx : transactions) {
+            if (tx.getStatus() == TransactionStatus.SUCCESS) {
+                if (tx.getType() == TransactionType.DEPOSIT) {
+                    totalDeposited += tx.getAmount();
+                } else if (tx.getType() == TransactionType.WITHDRAWAL) {
+                    totalWithdrawn += tx.getAmount();
+                }
+            }
+        }
+        AccountSummaryResponse summary = new AccountSummaryResponse(
+                accountNumber, totalDeposited, totalWithdrawn, transactions.size()
+        );
+        return ResponseEntity.ok(summary);
+    }
 }
+
