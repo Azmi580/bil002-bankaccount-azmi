@@ -1,0 +1,843 @@
+{
+  "info": {
+    "name": "BIL 002 - BankAccount API Testleri",
+    "description": "BIL 002 BankAccount API uç noktaları için Collection Runner uyumlu Postman v2.1 test koleksiyonu.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Kaynak Hesap Aç (STANDARD, 1000.0)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Kaynak hesap oluşturuldu ve bakiye 1000\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r).to.have.property(\"accountNumber\");",
+              "    pm.expect(r.balance).to.eql(1000);",
+              "    pm.expect(r.accountType).to.eql(\"STANDARD\");",
+              "    pm.environment.set(\"hesapNo\", r.accountNumber);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ownerName\": \"Ayşe Yılmaz\",\n  \"accountType\": \"STANDARD\",\n  \"initialBalance\": 1000.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts"]
+        }
+      }
+    },
+    {
+      "name": "2. Hedef Hesap Aç (STANDARD, 500.0)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Hedef hesap oluşturuldu ve bakiye 500\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r).to.have.property(\"accountNumber\");",
+              "    pm.expect(r.balance).to.eql(500);",
+              "    pm.expect(r.accountType).to.eql(\"STANDARD\");",
+              "    pm.environment.set(\"hedefHesapNo\", r.accountNumber);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ownerName\": \"Mehmet Demir\",\n  \"accountType\": \"STANDARD\",\n  \"initialBalance\": 500.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts"]
+        }
+      }
+    },
+    {
+      "name": "3. Hatalı Hesap Açma (Boş ownerName)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ownerName\": \"\",\n  \"accountType\": \"STANDARD\",\n  \"initialBalance\": 100.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts"]
+        }
+      }
+    },
+    {
+      "name": "4. Tüm Hesapları Listele",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Response is an array\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts"]
+        }
+      }
+    },
+    {
+      "name": "5. Hesap Sorgula (Mevcut)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Account number and balance match\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.accountNumber).to.eql(pm.environment.get(\"hesapNo\"));",
+              "    pm.expect(r.balance).to.eql(1000);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hesapNo}}"]
+        }
+      }
+    },
+    {
+      "name": "6. Hesap Sorgula (Olmayan - H-13 R-10.2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/0000000000",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "0000000000"]
+        }
+      }
+    },
+    {
+      "name": "7. Para Yatır (500.0)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Balance is 1500\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.balance).to.eql(1500);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 500.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/deposit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hesapNo}}", "deposit"]
+        }
+      }
+    },
+    {
+      "name": "8. Hatalı Yatırma (Limit Aşımı 15000.0)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 15000.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/deposit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hesapNo}}", "deposit"]
+        }
+      }
+    },
+    {
+      "name": "9. Para Çek (300.0)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Balance is 1200\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.balance).to.eql(1200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 300.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/withdraw",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hesapNo}}", "withdraw"]
+        }
+      }
+    },
+    {
+      "name": "10. Hatalı Çekim (Yetersiz Bakiye 5000.0)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 5000.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/withdraw",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hesapNo}}", "withdraw"]
+        }
+      }
+    },
+    {
+      "name": "11. Transfer (200.0: hesapNo -> hedefHesapNo)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Transfer amount is 200\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.amount).to.eql(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fromAccount\": \"{{hesapNo}}\",\n  \"toAccount\": \"{{hedefHesapNo}}\",\n  \"amount\": 200.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/transfer",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "transactions", "transfer"]
+        }
+      }
+    },
+    {
+      "name": "12. Hatalı Transfer (Yetersiz Bakiye 9999.0)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fromAccount\": \"{{hesapNo}}\",\n  \"toAccount\": \"{{hedefHesapNo}}\",\n  \"amount\": 9999.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/transfer",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "transactions", "transfer"]
+        }
+      }
+    },
+    {
+      "name": "13. Aylık Faiz Uygula",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Interest applied\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.accountNumber).to.eql(pm.environment.get(\"hesapNo\"));",
+              "    pm.expect(r.balance).to.be.above(1000);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/interest",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hesapNo}}", "interest"]
+        }
+      }
+    },
+    {
+      "name": "14. İşlem Geçmişi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Transaction history has at least 3 entries\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r).to.be.an(\"array\");",
+              "    pm.expect(r.length).to.be.at.least(3);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hesapNo}}/transactions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hesapNo}}", "transactions"]
+        }
+      }
+    },
+    {
+      "name": "15. İşlem Geçmişi (Alternatif Yol)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Response is an array\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/transactions/{{hesapNo}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "transactions", "{{hesapNo}}"]
+        }
+      }
+    },
+    {
+      "name": "16. Hesabı Dondur",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Status is FROZEN\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.status).to.eql(\"FROZEN\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hedefHesapNo}}/freeze",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hedefHesapNo}}", "freeze"]
+        }
+      }
+    },
+    {
+      "name": "17. Dondurmayı Kaldır",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Status is ACTIVE\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.status).to.eql(\"ACTIVE\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{hedefHesapNo}}/unfreeze",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{hedefHesapNo}}", "unfreeze"]
+        }
+      }
+    },
+    {
+      "name": "18. Sıfır Bakiyeli Hesap Aç",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Sıfır bakiyeli hesap oluşturuldu\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r).to.have.property(\"accountNumber\");",
+              "    pm.expect(r.balance).to.eql(0);",
+              "    pm.environment.set(\"kapatilacakHesapNo\", r.accountNumber);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ownerName\": \"Kapatılacak Hesap\",\n  \"accountType\": \"STANDARD\",\n  \"initialBalance\": 0.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts"]
+        }
+      }
+    },
+    {
+      "name": "19. Hesabı Kapat",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Status is CLOSED\", function () {",
+              "    var r = pm.response.json();",
+              "    pm.expect(r.status).to.eql(\"CLOSED\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kapatilacakHesapNo}}/close",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{kapatilacakHesapNo}}", "close"]
+        }
+      }
+    },
+    {
+      "name": "20. Zaten Kapalı Hesabı Kapatma (Hatalı)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/accounts/{{kapatilacakHesapNo}}/close",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "accounts", "{{kapatilacakHesapNo}}", "close"]
+        }
+      }
+    }
+  ]
+}
