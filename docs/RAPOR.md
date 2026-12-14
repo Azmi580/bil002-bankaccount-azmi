@@ -2,7 +2,7 @@
 
 **Öğrenci Adı:** Azmi Öztaş  
 **Öğrenci No:** 24010903057  
-**Tarih:** 14 Aralık 2026  
+**Tarih:** 18 Aralık 2026  
 **Kısım 1 Repo:** https://github.com/Azmi580/bil002-bankaccount-azmi  
 **Kısım 2 Repo:** https://github.com/Azmi580/bil002-selenium-cucumber-azmi  
 
