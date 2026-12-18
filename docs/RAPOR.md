@@ -3,8 +3,8 @@
 **Öğrenci Adı:** Azmi Öztaş  
 **Öğrenci No:** 24010903057  
 **Tarih:** 18 Aralık 2026  
-**Kısım 1 Repo:** https://github.com/Azmi580/bil002-bankaccount-azmi  
-**Kısım 2 Repo:** https://github.com/Azmi580/bil002-selenium-cucumber-azmi  
+**Kısım 1 Repo:** [https://github.com/Azmi580/bil002-bankaccount-azmi](https://github.com/Azmi580/bil002-bankaccount-azmi)  
+**Kısım 2 Repo:** [https://github.com/Azmi580/bil002-selenium-cucumber-azmi](https://github.com/Azmi580/bil002-selenium-cucumber-azmi)  
 
 ---
 
@@ -515,7 +515,7 @@ Pipeline `.github/workflows/ci.yml` dosyasında tanımlıdır (`main` ve `develo
 
 # KISIM 2 — Selenium + Cucumber Web UI Test Otomasyonu
 
-**Repo URL:** https://github.com/Azmi580/bil002-selenium-cucumber-azmi
+**Repo URL:** [https://github.com/Azmi580/bil002-selenium-cucumber-azmi](https://github.com/Azmi580/bil002-selenium-cucumber-azmi)
 
 ## K2.1 Seçilen Uygulama ve Kapsam
 
