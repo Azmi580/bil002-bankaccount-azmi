@@ -517,7 +517,7 @@ Pipeline `.github/workflows/ci.yml` dosyasında tanımlıdır (`main` ve `develo
 
 **Repo URL:** [https://github.com/Azmi580/bil002-selenium-cucumber-azmi](https://github.com/Azmi580/bil002-selenium-cucumber-azmi)
 
-## K2.1 Seçilen Uygulama ve Kapsam
+## K2.1 Seçilen Uygulama
 
 - **Seçilen Uygulama:** [SauceDemo (Swag Labs)](https://www.saucedemo.com)
 - **Seçim Gerekçesi:**
@@ -538,18 +538,18 @@ Projede **3 `.feature` dosyası** altında **8 `Scenario`** ve **3 `Scenario Out
 | `odeme.feature` | 5 (`2 Scenario` + `1 Outline` [3 `Examples`]) | 2 Pozitif / 3 Negatif | Evet (1) | İki ürünle uçtan uca sipariş ve vergi dahil toplam doğrulaması, boş ad/soyad/posta kodu hata mesajları, ödeme özetinde iptal |
 | **Toplam** | **18 çalıştırma** | **10 Pozitif / 8 Negatif** | **3 Scenario Outline** | **Giriş, katalog/sepet ve ödeme E2E akışlarının tamamı** |
 
-## K2.3 Page Object Model (POM) Mimarisi
+## K2.3 Page Object Model Yapısı
 
 Adım tanımı sınıfları (`stepdefs/`: `GirisAdimlari`, `UrunVeSepetAdimlari`, `OdemeAdimlari`, `Hooks`) hiçbir çıplak locator (`By.*`), `driver.findElement` veya `WebDriverWait` içermez; tüm tarayıcı etkileşimleri `pages/` altındaki 6 POM sınıfı üzerinden yürütülür.
 
-| Sınıf | Tür | Sorumluluk |
-|-------|-----|------------|
-| `BasePage` | Soyut temel sınıf | Ortak `protected` explicit-wait metotları (`waitVisible`, `waitClickable`, `click`, `type`, `getText`, `isVisible`, `waitInvisible`, `waitUrlContains`, `waitUrlContainsSafe`, `findAllVisible`, `selectByValue`, `selectByVisibleText`), güvenli `xpathLiteral` kaçışlama ve `urunKartiXpath` üretici. |
-| `LoginPage` | Sayfa nesnesi | Giriş sayfasını açma, kullanıcı adı/şifre girme, hata mesajını okuma/kapatma ve giriş formu görünürlüğü doğrulama. |
-| `InventoryPage` | Sayfa nesnesi | Envanter sayfası doğrulaması (`Products`), ürün sıralama (aktif seçenek etiketi doğrulamalı), ad/fiyat listelerini okuma ve isme göre sepete ekleme. |
-| `CartPage` | Sayfa nesnesi | Sepet sayfası doğrulaması (`Your Cart`), sepetteki ürünleri listeleme, ürün çıkarma ve ödeme adımına geçiş. |
-| `CheckoutPage` | Sayfa nesnesi | Teslimat formu doldurma/hata okuma, sipariş özetinde `BigDecimal` ile ara toplam + vergi = genel toplam doğrulaması, siparişi tamamlama veya iptal etme. |
-| `HeaderComponent` | Ortak bileşen | Giriş yapılmış tüm sayfalarda ortak üst çubuk: yan menüyü açıp oturum kapatma, sepete gitme ve sepet rozet sayısını okuma. |
+| Page Sınıfı | Sorumluluğu |
+|-------------|-------------|
+| `BasePage` | (Soyut temel sınıf) Ortak `protected` explicit-wait metotları (`waitVisible`, `waitClickable`, `click`, `type`, `getText`, `isVisible`, `waitInvisible`, `waitUrlContains`, `waitUrlContainsSafe`, `findAllVisible`, `selectByValue`, `selectByVisibleText`), güvenli `xpathLiteral` kaçışlama ve `urunKartiXpath` üretici. |
+| `LoginPage` | (Sayfa nesnesi) Giriş sayfasını açma, kullanıcı adı/şifre girme, hata mesajını okuma/kapatma ve giriş formu görünürlüğü doğrulama. |
+| `InventoryPage` | (Sayfa nesnesi) Envanter sayfası doğrulaması (`Products`), ürün sıralama (aktif seçenek etiketi doğrulamalı), ad/fiyat listelerini okuma ve isme göre sepete ekleme. |
+| `CartPage` | (Sayfa nesnesi) Sepet sayfası doğrulaması (`Your Cart`), sepetteki ürünleri listeleme, ürün çıkarma ve ödeme adımına geçiş. |
+| `CheckoutPage` | (Sayfa nesnesi) Teslimat formu doldurma/hata okuma, sipariş özetinde `BigDecimal` ile ara toplam + vergi = genel toplam doğrulaması, siparişi tamamlama veya iptal etme. |
+| `HeaderComponent` | (Ortak bileşen) Giriş yapılmış tüm sayfalarda ortak üst çubuk: yan menüyü açıp oturum kapatma, sepete gitme ve sepet rozet sayısını okuma. |
 
 ## K2.4 Bekleme (Wait) Stratejisi
 
@@ -567,9 +567,24 @@ Adım tanımı sınıfları (`stepdefs/`: `GirisAdimlari`, `UrunVeSepetAdimlari`
 | Headless modda dar pencere ve CI uyumluluğu | Varsayılan headless pencere boyutu bazı elementlerin görünüm dışı kalmasına yol açabiliyor. | Varsayılan `headless=true` ile `--headless=new`, `--window-size=1920,1080`, `--no-sandbox`, `--disable-dev-shm-usage`, `--disable-gpu` bayrakları eklendi. |
 | Yan menü, sepet rozeti ve dinamik ürün kartı seçicileri | Tekrarlanan üst çubuk mantığı ve tek tırnak içeren ürün adlarında XPath kırılma riski. | Ortak `HeaderComponent` ayrıldı (`6ca9605`), `BasePage`'e güvenli `xpathLiteral` + `urunKartiXpath` eklendi ve durum-duyarlı explicit wait'ler iyileştirildi (`171b01a`). |
 
-## K2.6 Test Sonuçları ve Rapor
+## K2.6 Çalıştırma Sonucu
 
-- **Yerel Çalıştırma (`mvn test`, headless Chrome):** `Tests run: 18, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS` (~73 sn).
+- **Yerel Çalıştırma (`mvn test`, headless Chrome):** `Tests run: 18, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS` (~38 sn).
+- Konsol çıktısı (18 Aralık 2026, yerel çalıştırma):
+
+```text
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 34.22 s
+  -- in tr.edu.sakarya.bil002.ui.runner.CucumberTestRunner
+
+Results:
+
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
+
+BUILD SUCCESS
+Total time:  38.076 s
+Finished at: 2026-12-18T16:45:31+03:00
+```
+
 - **CI Durumu:** GitHub Actions **UI Test CI** (`.github/workflows/ci.yml`, `ubuntu-latest`, Java 17, Google Chrome + Selenium Manager) son commit'te (`171b01a`) **YEŞİL**.
 - **Hata Anında Ekran Görüntüsü:** `Hooks.@After` içinde başarısız senaryolarda PNG ekran görüntüsü `target/screenshots/` dizinine kaydedilir ve Cucumber HTML raporuna gömülür.
 - **Cucumber HTML Raporu (Kısım 2 reposu):** [docs/cucumber.html](https://github.com/Azmi580/bil002-selenium-cucumber-azmi/blob/main/docs/cucumber.html)
