@@ -34,15 +34,16 @@ Bu rapor, BIL 002 Yazılım Doğrulama ve Sınama dönem projesinin **Kısım 1 
 Statik analiz yalnızca `src/main` kaynak kodu üzerinde **Checkstyle 10.17.0**, **SpotBugs 4.8.6** (`spotbugs-maven-plugin 4.8.6.6`, `effort=Max`, `threshold=Low`) ve **PMD 7.7.0** (`maven-pmd-plugin 3.26.0` + PMD CLI 5 kategori: `bestpractices`, `errorprone`, `design`, `multithreading`, `performance`) ile yürütülmüştür.
 
 **Kullanılan komutlar:**
+
 - `mvn checkstyle:check` → **0 ihlal**
 - `mvn com.github.spotbugs:spotbugs-maven-plugin:4.8.6.6:check -Dspotbugs.effort=Max -Dspotbugs.threshold=Low` → **1 bulgu**
-- `mvn org.apache.maven.plugins:maven-pmd-plugin:3.26.0:check` (varsayılan kural seti) → **1 bulgu**; PMD 7.7.0 CLI (5 kategori) → **27 bulgu** (filtreleme sonrası 8 anlamlı bulgu tabloya alınmıştır)
+- `mvn org.apache.maven.plugins:maven-pmd-plugin:3.26.0:check` (varsayılan kural seti) → **1 bulgu**; PMD 7.7.0 CLI (5 kategori) → **27 bulgu** (filtreleme sonrası tabloya SpotBugs 1 + PMD 7 = 8 anlamlı bulgu alınmıştır)
 
 | # | Araç | Dosya:Satır | Kural / Bulgu | Önem | Yorum |
 |---|------|-------------|---------------|------|-------|
 | 1 | SpotBugs 4.8.6 | `service/AccountService.java:172` | `ICAST_IDIV_CAST_TO_DOUBLE` — tam sayı bölmesinin sonucu `double`'a çevriliyor (`longValue() * annualRate / 100 / 12`) | Yüksek | **H-10 ile aynı satır ve kök neden:** faiz `long` tam sayı bölmesiyle hesaplandığı için kuruşlar yutuluyor (`R-8.3`). Statik analizin doğrudan yakaladığı tek aritmetik iş mantığı hatasıdır. |
 | 2 | PMD 7.7.0 (varsayılan + `bestpractices`) | `service/AccountService.java:200` | `UnusedFormalParameter` — `validateTransferParties(source, target)` içinde `target` parametresi hiç kullanılmıyor | Yüksek | **H-03 ile aynı kök neden:** hedef hesabın `FROZEN`/`CLOSED` durumu hiç kontrol edilmiyor (`R-4.3`). Aynı metotta eksik olan aynı-hesap kontrolünü (`H-04`) ise statik kural göstermez. |
-| 3 | PMD 7.7.0 (`design`) | `service/AccountService.java:24` | `TooManyMethods` — sınıfta çok fazla metot var (God Class eğilimi) | Orta | Doğrulama, limit, durum geçişi ve faiz mantığı tek sınıfta toplanmıştır; 14 hatanın 11'inin bu sınıfta olması sorumluluk ayrımı eksikliğinin hata yoğunluğunu artırdığını gösterir. |
+| 3 | PMD 7.7.0 (`design`) | `service/AccountService.java:24` | `TooManyMethods` — sınıfta çok fazla metot var (God Class eğilimi) | Orta | Doğrulama, limit, durum geçişi ve faiz mantığı tek sınıfta toplanmıştır; 14 hatanın 12'sinin bu sınıfta olması sorumluluk ayrımı eksikliğinin hata yoğunluğunu artırdığını gösterir. |
 | 4 | PMD 7.7.0 (`design`) | `service/AccountService.java:136, 147, 158, 194, 196, 201`; `service/TransactionService.java:48–51` | `LawOfDemeter` (9 bulgu) — yabancı nesne üzerinden `getStatus()`/`getType()` çağrısı | Düşük | Bağlaşım metriği uyarısıdır; 136 (`H-06`) ve 158 (`H-05`) satırları hatalı kodla aynı yerde olsa da kural mantık hatasını değil yalnızca çağrı zincirini işaretler. |
 | 5 | PMD 7.7.0 (`design`) | `model/Account.java:18`, `model/Transaction.java:17` (+5 DTO) | `DataClass` (7 bulgu) — davranışsız, yalnızca getter/setter içeren sınıf | Düşük | JPA entity ve DTO sınıfları için olağandır; ancak `Account.setBalance()` herkese açık olduğu için bakiye değişmezleri model içinde korunamamaktadır. |
 | 6 | PMD 7.7.0 (`bestpractices`) | `exception/GlobalExceptionHandler.java:65, 70`; `service/AccountService.java:57`; `service/TransactionService.java:33` | `GuardLogStatement` (4 bulgu) — log çağrısı seviye kontrolü olmadan yapılıyor | Düşük | SLF4J `{}` parametreli loglaması tembel değerlendirdiği için pratik etkisi düşüktür. |
@@ -59,7 +60,7 @@ Statik analiz yalnızca `src/main` kaynak kodu üzerinde **Checkstyle 10.17.0**,
 | Tarih filtresi eksikliği (`H-11`) | `TransactionService.java:60–67` | Repository sorgusu geçerlidir; "günlük" kapsamı (`G-6`) alan bilgisidir. |
 | Yanlış HTTP durum kodu (`H-13`) | `AccountController.java:51` (`.orElse(ResponseEntity.ok(null))`) | Geçerli bir Spring çağrısıdır; SpotBugs/PMD'nin REST durum kodu semantiği kuralı yoktur. |
 | Eşzamanlılık / Lost Update (`H-14`) | `AccountService.java:86`, `model/Account.java` (`@Version` yok) | Kilitleme eksikliği JPA/veritabanı katmanındadır; SpotBugs yalnızca JVM içi `synchronized` alan erişimlerini izler. |
-| Parasal alanlarda `Double` kullanımı | `model/Account.java:127` ve servis aritmetiği | SpotBugs/PMD'de "para için `BigDecimal` kullan" kuralı yoktur. |
+| Parasal alanlarda `Double` kullanımı | `model/Account.java:31` ve servis aritmetiği | SpotBugs/PMD'de "para için `BigDecimal` kullan" kuralı yoktur. |
 
 ---
 
@@ -171,6 +172,7 @@ Beyaz kutu testleri `src/test/java/tr/edu/sakarya/bil002/whitebox/AccountService
 | `TransactionService.getSummary` (`satır 51`) | `else if (tx.getType() == TransactionType.WITHDRAWAL)` → **`false` dalı** | — | **Hayır (1/2)** |
 
 **Kapsanamayan 2 dalın açıklaması (`TransactionService.java`):**
+
 1. **`TransactionService.java:48` (`tx.getStatus() == TransactionStatus.SUCCESS` → `false`):** Uygulama reddedilen yatırma/çekme denemelerinde hiçbir zaman `FAILED` işlem kaydı üretmediği için (`H-12`), veritabanına doğrudan yapay kayıt eklenmedikçe normal uygulama akışından bu dala erişilemez.
 2. **`TransactionService.java:51` (`tx.getType() == TransactionType.WITHDRAWAL` → `false`):** `AccountSummaryTddTest` yalnızca `DEPOSIT` ve `WITHDRAWAL` işlemleri sonrası özeti doğruladığı için `TRANSFER` veya `INTEREST` tipinde bir kayıt üzerinden bu `else if` koşulunun `false` dalı tetiklenmemiştir.
 
@@ -235,7 +237,7 @@ HTTP katmanından veritabanına kadar tüm uç noktalar `src/test/java/tr/edu/sa
 
 - **Koleksiyon:** `docs/postman/bankaccount.postman_collection.json` (**20 istek**, `{{baseUrl}}`, `hesapNo`, `hedefHesapNo` ortam değişkenleri ve `pm.test(...)` doğrulamaları).
 - **Canlı servis hedefi:** `https://lab.mykucukkara.com/s/<TOKEN>`
-- **Sonuç:** **33 / 34 assertion geçti**, ortalama yanıt süresi **228 ms**. Tek başarısız assertion, olmayan hesap sorgusunda `404 Not Found` yerine `200 OK` + `null` dönen **`H-13`** hatasıdır.
+- **Sonuç:** **33 / 34 assertion geçti**, ortalama yanıt süresi **154 ms**. Tek başarısız assertion, olmayan hesap sorgusunda `404 Not Found` yerine `200 OK` + `null` dönen **`H-13`** hatasıdır.
 
 ![Postman canlı](img/postman_canli.png)
 
@@ -467,7 +469,7 @@ Pipeline `.github/workflows/ci.yml` dosyasında tanımlıdır (`main` ve `develo
 |------|-------|
 | **Hata No** | H-14 |
 | **Açıklama** | Aynı hesaba eşzamanlı para yatırma isteklerinde yarış durumu (race condition / lost update) oluşmakta ve bakiye ciddi oranda eksik kalmaktadır (`AccountService.java:86`). |
-| **İhlal edilen gereksinim** | `G-4`, `G-5` (bakiye tutarlılığı / eşzamanlılık) |
+| **İhlal edilen gereksinim** | `G-4`, `G-5` (bakiye tutarlılığı / eşzamanlılık), `R-2.5` (başarılı yatırmada yeni bakiye = eski bakiye + tutar) |
 | **Yeniden üretme adımları** | 1. Canlı serviste 0 TL bakiyeli hesap açılır. 2. JMeter ile 50 eşzamanlı kullanıcı 60 saniye boyunca aynı hesaba `10 TL` `POST /deposit` gönderir (`13.281` başarılı HTTP `200`). 3. Test sonunda bakiye sorgulanır. |
 | **Beklenen / Gerçekleşen** | **Beklenen:** `13.281 × 10 = 132.810,00 TL`. **Gerçekleşen:** `94.330,00 TL` (**`38.480,00 TL` / `%28,97` para kaybı**). |
 | **Yakalayan test** | `performans/bankaccount-yuk-testi.jmx` (JMeter yük testi — canlı servis) |
@@ -501,7 +503,7 @@ Pipeline `.github/workflows/ci.yml` dosyasında tanımlıdır (`main` ve `develo
 
 ### Ek Gözlemler (Doğrulanmış Hata Değil)
 
-- **R-1.5 gözlemi (benzersiz hesap numarası):** `AccountService.java:233–236` hesap numarasını `java.util.Random` ile üretmekte, veritabanında çakışma kontrolü yapmamaktadır (`Account.java:120` sütununda `unique = true` kısıtı da yoktur). `9 × 10⁹` uzayında çakışma olasılığı düşük olduğu için testlerde gözlemlenmemiş, bu nedenle doğrulanmış hata yerine kod incelemesi gözlemi olarak not edilmiştir.
+- **R-1.5 gözlemi (benzersiz hesap numarası):** `AccountService.java:233–236` hesap numarasını `java.util.Random` ile üretmekte, veritabanında çakışma kontrolü yapmamaktadır (`Account.java:24–25` sütununda `unique = true` kısıtı da yoktur). `9 × 10⁹` uzayında çakışma olasılığı düşük olduğu için testlerde gözlemlenmemiş, bu nedenle doğrulanmış hata yerine kod incelemesi gözlemi olarak not edilmiştir.
 - **H-12'nin para çekme kapsamı (`R-3.8`):** `AccountService.withdraw` içinde de reddedilen çekim denemelerinde `FAILED` işlem kaydı oluşturulmamaktadır; `H-12` testi `deposit` (`R-2.7`) üzerinden yazılmış olsa da aynı eksiklik `withdraw` (`R-3.8`) için de geçerlidir.
 
 ### Projeye Yeniden Başlasaydım
